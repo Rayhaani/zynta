@@ -1,0 +1,1243 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Zynta Admin</title>
+    <link href="https://fonts.googleapis.com/css2?family=Quicksand:wght@400;500&display=swap" rel="stylesheet">
+    <script src="https://cdn.tailwindcss.com"></script>
+    <script src="https://www.gstatic.com/firebasejs/10.7.1/firebase-app-compat.js"></script>
+    <script src="https://www.gstatic.com/firebasejs/10.7.1/firebase-firestore-compat.js"></script>
+
+    <style>
+        /* ============================================================
+           ZYNTA ADMIN - one design system (same as the P2P section)
+           ============================================================ */
+        :root {
+            --bg: #0d0f14;
+            --card: #161922;
+            --line: rgba(255,255,255,0.10);
+            --line2: rgba(255,255,255,0.08);
+            --muted: #8b90a0;
+            --text: #f1f2f5;
+            --accent: #a78bfa;
+            --accent-soft: #2a2340;
+            --accent-text: #c4b5fd;
+            --chip: #1f2330;
+            --ok: #4ade80;   --ok-bg: #12281b;
+            --warn: #fbbf24; --warn-bg: #2b2410;
+            --err: #f87171;  --err-bg: #2d1616;
+            --sell: #f9a8d4;
+        }
+        * { box-sizing: border-box; }
+        body {
+            background: var(--bg); color: var(--text);
+            font-family: 'Quicksand', sans-serif; font-size: 13px; line-height: 1.4;
+            min-height: 100vh;
+        }
+
+        /* --- shared components --- */
+        .p-title { font-size: 16px; font-weight: 500; margin: 0; }
+        .p-head { display: flex; justify-content: space-between; align-items: center; gap: 10px; margin-bottom: 14px; }
+        .p-head-l { display: flex; align-items: center; gap: 10px; min-width: 0; }
+        .p-back { background: none; border: none; color: var(--text); padding: 0; cursor: pointer; display: flex; }
+        .main-head { text-align: center; margin-bottom: 18px; padding-top: 2px; }
+        .p-muted, .p-label { color: var(--muted); font-size: 12px; }
+        .p-label { margin: 12px 0 5px; display: block; }
+        .p-link { color: var(--accent-text); font-weight: 500; cursor: pointer; white-space: nowrap; }
+        .p-name { color: var(--text); font-weight: 500; }
+        .p-card { background: var(--card); border: .5px solid var(--line); border-radius: 14px; padding: 12px; }
+        .p-stat { font-size: 22px; font-weight: 500; margin-top: 2px; }
+        .p-input {
+            background: var(--card); border: .5px solid var(--line); border-radius: 12px;
+            padding: 11px 12px; color: var(--text); outline: none; width: 100%;
+            font-family: inherit; font-size: 13px;
+        }
+        .p-input:focus { border-color: var(--accent); }
+        .p-input::placeholder { color: #6b7080; }
+        textarea.p-input { resize: vertical; }
+        .p-num { background: var(--chip); border: none; border-radius: 10px; padding: 7px 10px; width: 84px; color: var(--text); font-family: inherit; font-size: 13px; font-weight: 500; text-align: right; outline: none; }
+
+        .p-btn {
+            background: var(--accent); color: #0d0f14; border: none; border-radius: 12px;
+            padding: 12px 16px; font-weight: 500; font-family: inherit; font-size: 13px;
+            text-align: center; white-space: nowrap; cursor: pointer;
+        }
+        .p-btn:disabled { opacity: .5; cursor: default; }
+        .p-btn.sec { background: var(--chip); color: var(--text); }
+        .p-btn.warn { background: var(--warn-bg); color: var(--warn); }
+        .p-btn.err { background: var(--err-bg); color: var(--err); }
+        .p-btn.solid-warn { background: var(--warn); color: #0d0f14; }
+        .p-btn.solid-err { background: var(--err); color: #0d0f14; }
+        .p-btn.sm { padding: 9px 14px; border-radius: 10px; }
+        .p-btn.block { display: block; width: 100%; }
+
+        .p-chip {
+            background: var(--chip); color: #c9cdd4; border: none; border-radius: 999px;
+            padding: 5px 12px; font-size: 12px; white-space: nowrap; cursor: pointer; font-family: inherit;
+        }
+        .p-chip.on { background: var(--accent-soft); color: var(--accent-text); }
+        .p-chips { display: flex; gap: 8px; flex-wrap: wrap; }
+
+        .p-seg { display: flex; background: var(--card); border-radius: 12px; padding: 3px; margin-bottom: 12px; }
+        .p-seg > div { flex: 1; text-align: center; padding: 7px; border-radius: 9px; color: var(--muted); cursor: pointer; }
+        .p-seg > div.on { background: var(--accent); color: #0d0f14; font-weight: 500; }
+
+        .p-badge { border-radius: 999px; padding: 3px 10px; font-size: 12px; white-space: nowrap; flex: none; display: inline-block; }
+        .p-badge.ok { background: var(--ok-bg); color: var(--ok); }
+        .p-badge.warn { background: var(--warn-bg); color: var(--warn); }
+        .p-badge.err { background: var(--err-bg); color: var(--err); }
+        .p-badge.pu { background: var(--accent-soft); color: var(--accent-text); }
+        .p-badge.gr { background: var(--chip); color: var(--muted); }
+
+        .av { width: 34px; height: 34px; border-radius: 50%; background: var(--accent-soft); color: var(--accent-text); display: flex; align-items: center; justify-content: center; font-weight: 500; flex: none; }
+        .p-row { display: flex; justify-content: space-between; align-items: center; gap: 8px; padding: 12px 0; border-top: .5px solid var(--line2); }
+        .p-row:first-child { border-top: none; }
+        .p-row.click, .row-click { cursor: pointer; }
+        .gap10 { display: flex; align-items: center; gap: 10px; min-width: 0; }
+        .kv { display: flex; justify-content: space-between; align-items: center; gap: 10px; padding: 7px 0; border-top: .5px solid var(--line2); }
+        .kv:first-child { border-top: none; }
+        .kv span:last-child { font-weight: 500; text-align: right; }
+        .t-ok { color: var(--ok); } .t-warn { color: var(--warn); } .t-err { color: var(--err); } .t-acc { color: var(--accent-text); } .t-sell { color: var(--sell); }
+        .p-sw { width: 38px; height: 22px; border-radius: 11px; background: var(--accent); position: relative; flex: none; cursor: pointer; }
+        .p-sw::after { content: ''; position: absolute; right: 3px; top: 3px; width: 16px; height: 16px; border-radius: 50%; background: #0d0f14; }
+        .p-sw.off { background: #2a2f3b; }
+        .p-sw.off::after { right: auto; left: 3px; background: var(--muted); }
+        .shot { height: 128px; width: 96px; object-fit: cover; border-radius: 10px; border: .5px solid var(--line); cursor: pointer; }
+        .thumb { width: 52px; height: 52px; object-fit: cover; border-radius: 10px; border: .5px solid var(--line); }
+        .tone-dot { width: 36px; height: 36px; border-radius: 50%; display: flex; align-items: center; justify-content: center; font-weight: 500; flex: none; }
+        .tone-dot.err { background: var(--err-bg); color: var(--err); }
+        .tone-dot.warn { background: var(--warn-bg); color: var(--warn); }
+        .tl { display: flex; gap: 10px; align-items: flex-start; padding: 4px 0; }
+        .tl i { width: 8px; height: 8px; border-radius: 50%; background: var(--accent); margin-top: 5px; flex: none; }
+        .tl i.err { background: var(--err); }
+        .note-box { border-radius: 12px; padding: 10px 12px; font-size: 12px; margin-top: 12px; }
+        .note-box.warn { background: var(--warn-bg); color: var(--warn); }
+        .note-box.err { background: var(--err-bg); color: var(--err); }
+        .note-box.pu { background: #1a1530; color: #c9cdd4; }
+
+        /* --- tables (users + leaders) --- */
+        table { table-layout: fixed; width: 100%; border-collapse: collapse; }
+        th { color: var(--muted); font-weight: 400; font-size: 12px; text-align: left; }
+        td, th { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; padding: 12px 8px; }
+        tbody tr { border-top: .5px solid var(--line2); }
+        tbody tr:hover { background: rgba(255,255,255,0.03); }
+        .c-vis { overflow: visible !important; text-overflow: clip !important; }
+        .details-row { display: none; }
+        .details-row.active { display: table-row; }
+        .details-cell { padding: 18px 16px !important; white-space: normal !important; background: rgba(255,255,255,0.02); }
+
+        /* --- 3 dots menu --- */
+        .menu-dots { position: fixed; top: 20px; left: 25px; z-index: 1100; cursor: pointer; display: flex; flex-direction: column; gap: 4px; }
+        .menu-dots span { width: 5px; height: 5px; background: var(--accent); border-radius: 50%; }
+
+        /* --- sidebar --- */
+        .zynta-sidebar {
+            width: 90px; height: 100vh; background: var(--card);
+            border-right: .5px solid var(--line);
+            display: flex; flex-direction: column; align-items: center;
+            position: fixed; left: -95px; top: 0; z-index: 1050;
+            transition: left 0.3s ease; padding-top: 50px; overflow-y: auto;
+        }
+        .zynta-sidebar.show { left: 0; }
+        .nav-link {
+            width: 52px; height: 52px; min-height: 52px; display: flex; align-items: center; justify-content: center;
+            margin-bottom: 16px; border-radius: 12px; position: relative;
+            transition: all 0.3s ease; text-decoration: none; color: var(--muted);
+        }
+        .nav-icon { font-size: 22px; z-index: 2; }
+        .nav-link.active { background: var(--accent-soft); border: .5px solid rgba(167,139,250,0.4); color: #fff; }
+        .nav-link.active::before { content: ''; position: absolute; left: -19px; width: 4px; height: 24px; background: var(--accent); border-radius: 0 4px 4px 0; }
+        .logout-link { margin-top: auto; margin-bottom: 30px; background: var(--err-bg); border: .5px solid rgba(248,113,113,0.2); color: var(--err); }
+        .overlay { position: fixed; top: 0; left: 0; width: 100%; height: 100%; background: rgba(0,0,0,0.6); z-index: 1040; display: none; }
+        .overlay.active { display: block; }
+
+        /* --- full screen overlays (Leaders + P2P) --- */
+        .leaders-overlay, .p2p-overlay { position: fixed; inset: 0; z-index: 1300; background: var(--bg); display: none; overflow-y: auto; }
+        .leaders-overlay.active, .p2p-overlay.active { display: block; }
+        .ov-wrap { max-width: 720px; margin: 0 auto; padding: 20px 16px 48px; }
+
+        /* leaders */
+        .leader-badge { font-size: 12px; padding: 3px 10px; border-radius: 999px; text-transform: capitalize; white-space: nowrap; display: inline-block; }
+        .leader-badge.active { background: var(--ok-bg); color: var(--ok); }
+        .leader-badge.suspended { background: var(--warn-bg); color: var(--warn); }
+        .leader-badge.banned { background: var(--err-bg); color: var(--err); }
+        .leader-action-btn { font-size: 12px; font-weight: 500; padding: 7px 12px; border-radius: 10px; border: none; cursor: pointer; white-space: nowrap; font-family: inherit; }
+        .leader-action-btn.suspend { background: var(--warn-bg); color: var(--warn); }
+        .leader-action-btn.reinstate { background: var(--ok-bg); color: var(--ok); }
+        .leader-action-btn.ban { background: var(--err-bg); color: var(--err); }
+        .leader-action-btn.remove { background: var(--chip); color: var(--text); }
+        .leader-filter-btn { font-size: 12px; padding: 5px 12px; border-radius: 999px; background: var(--chip); color: #c9cdd4; border: none; cursor: pointer; white-space: nowrap; font-family: inherit; }
+        .leader-filter-btn.active { background: var(--accent-soft); color: var(--accent-text); }
+
+        /* bottom sheet + toast */
+        .sheet-backdrop { position: fixed; inset: 0; z-index: 1400; background: rgba(0,0,0,0.6); display: none; align-items: flex-end; justify-content: center; }
+        .sheet-backdrop.active { display: flex; }
+        .sheet { width: 100%; max-width: 720px; background: var(--card); border-top: .5px solid rgba(255,255,255,0.14); border-radius: 24px 24px 0 0; padding: 12px 16px 20px; max-height: 90vh; overflow-y: auto; }
+        .sheet-handle { width: 40px; height: 4px; border-radius: 2px; background: #3a3f4d; margin: 0 auto 12px; }
+        .p-toast { position: fixed; left: 50%; bottom: 28px; transform: translateX(-50%); background: var(--chip); color: var(--text); padding: 10px 16px; border-radius: 12px; z-index: 2000; font-size: 13px; display: none; max-width: 90vw; }
+        .p-toast.show { display: block; }
+        .p-toast.err { background: var(--err-bg); color: var(--err); }
+    </style>
+</head>
+<body class="p-4 md:p-8">
+
+    <div class="menu-dots" onclick="toggleSidebar()">
+        <span></span><span></span><span></span>
+    </div>
+    <div class="overlay" id="sidebarOverlay" onclick="toggleSidebar()"></div>
+
+    <aside class="zynta-sidebar" id="mainSidebar">
+        <a href="content-command.html" class="nav-link active" title="Core Command">
+            <span class="nav-icon">📈</span>
+        </a>
+        <a href="revenue.html" class="nav-link" title="Revenue Ledger">
+            <span class="nav-icon">💰</span>
+        </a>
+        <a href="#" class="nav-link" title="P2P" onclick="event.preventDefault(); openP2POverlay();"><span class="nav-icon">💱</span></a>
+        <a href="upload.html" class="nav-link" title="Video Management">
+            <span class="nav-icon">☁️</span>
+        </a>
+        <a href="withdrawals.html" class="nav-link"><span class="nav-icon">🎥</span></a>
+        <a href="comm-center.html" class="nav-link"><span class="nav-icon">📡</span></a>
+        <a href="support.html" class="nav-link"><span class="nav-icon">💬</span></a>
+        <a href="#" class="nav-link" title="Leaders Command" onclick="event.preventDefault(); openLeadersOverlay();"><span class="nav-icon">👑</span></a>
+        <a href="signout.html" class="nav-link logout-link"><span class="nav-icon">🔑</span></a>
+    </aside>
+
+    <!-- ═══ LEADERS COMMAND OVERLAY ═══ -->
+    <div class="leaders-overlay" id="leadersOverlay">
+        <div class="ov-wrap">
+            <div class="p-head">
+                <div class="p-head-l">
+                    <button class="p-back" onclick="closeLeadersOverlay()" aria-label="Back"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M19 12H5M12 19l-7-7 7-7"/></svg></button>
+                    <h1 class="p-title">Leaders Command</h1>
+                </div>
+            </div>
+
+            <div class="grid grid-cols-2 md:grid-cols-4 gap-3 mb-4">
+                <div class="p-card"><div class="p-muted">Total leaders</div><div id="leader-total" class="p-stat">0</div></div>
+                <div class="p-card"><div class="p-muted">Active</div><div id="leader-active-count" class="p-stat t-ok">0</div></div>
+                <div class="p-card"><div class="p-muted">Suspended</div><div id="leader-suspended-count" class="p-stat t-warn">0</div></div>
+                <div class="p-card"><div class="p-muted">Banned</div><div id="leader-banned-count" class="p-stat t-err">0</div></div>
+            </div>
+
+            <div class="p-card flex items-center gap-2 mb-3">
+                <input type="text" id="leader-add-input" class="p-input" style="flex:1" placeholder="Username (exact, as in Firestore)">
+                <button onclick="addLeader()" class="p-btn sm">Add leader</button>
+            </div>
+
+            <div class="p-card mb-3">
+                <div class="p-muted mb-2">Bulk add (one username per line)</div>
+                <textarea id="leader-bulk-input" rows="4" class="p-input" placeholder="username1&#10;username2&#10;username3"></textarea>
+                <div class="flex items-center gap-3 mt-3">
+                    <button onclick="bulkAddLeaders()" class="p-btn sm">Add all</button>
+                    <span id="bulk-add-status" class="p-muted"></span>
+                </div>
+            </div>
+
+            <input type="text" id="leader-search" class="p-input mb-3" oninput="renderLeaders()" placeholder="Search leaders by username or name">
+            <div class="flex gap-2 mb-4 flex-wrap">
+                <button class="leader-filter-btn active" data-filter="all" onclick="setLeaderFilter('all')">All</button>
+                <button class="leader-filter-btn" data-filter="active" onclick="setLeaderFilter('active')">Active</button>
+                <button class="leader-filter-btn" data-filter="suspended" onclick="setLeaderFilter('suspended')">Suspended</button>
+                <button class="leader-filter-btn" data-filter="banned" onclick="setLeaderFilter('banned')">Banned</button>
+            </div>
+
+            <div class="p-card" style="padding:0; overflow:hidden;">
+                <table>
+                    <thead>
+                        <tr>
+                            <th class="w-[30%] pl-4">Username</th>
+                            <th class="w-[26%] text-center">Status</th>
+                            <th class="w-[44%] pr-4 text-right">Actions</th>
+                        </tr>
+                    </thead>
+                    <tbody id="leaders-table-body">
+                        <tr><td colspan="3" class="text-center py-8 p-muted">Loading leaders...</td></tr>
+                    </tbody>
+                </table>
+            </div>
+        </div>
+    </div>
+
+    <!-- ═══ P2P ADMIN OVERLAY ═══ -->
+    <div class="p2p-overlay" id="p2pOverlay">
+        <div class="ov-wrap" id="p2pRoot"></div>
+    </div>
+    <div class="sheet-backdrop" id="p2pSheetBackdrop" onclick="if(event.target===this)p2pCloseSheet()">
+        <div class="sheet" id="p2pSheet"></div>
+    </div>
+    <div class="p-toast" id="p2pToast"></div>
+
+    <!-- ═══ CORE COMMAND ═══ -->
+    <div class="max-w-7xl mx-auto">
+        <div class="main-head">
+            <h1 class="p-title">Core Command</h1>
+        </div>
+
+        <div class="grid grid-cols-2 md:grid-cols-5 gap-3 mb-6">
+            <div class="p-card"><div class="p-muted">Total members</div><div id="total-members" class="p-stat">0</div></div>
+            <div class="p-card"><div class="p-muted">Total active</div><div id="total-active" class="p-stat t-ok">0</div></div>
+            <div class="p-card"><div class="p-muted">Total inactive</div><div id="total-inactive" class="p-stat t-err">0</div></div>
+            <div class="p-card"><div class="p-muted">Total balance</div><div id="total-balance" class="p-stat t-acc">0 pts</div></div>
+            <div class="p-card"><div class="p-muted">Total payout</div><div id="total-payout" class="p-stat t-acc">0 pts</div></div>
+        </div>
+
+        <input type="text" id="admin-search" class="p-input mb-4" oninput="searchNetwork()" placeholder="Search users">
+
+        <div class="p-card" style="padding:0; overflow:hidden;">
+            <table>
+                <thead>
+                    <tr>
+                        <th class="w-[28%] pl-4">Username</th>
+                        <th class="w-[22%] text-center">Status</th>
+                        <th class="w-[26%] text-center">Verify</th>
+                        <th class="w-[24%] pr-4 text-right">Balance</th>
+                    </tr>
+                </thead>
+                <tbody id="user-table-body">
+                </tbody>
+            </table>
+        </div>
+    </div>
+
+    <script>
+
+        if (sessionStorage.getItem('admin_auth') !== 'true' || !sessionStorage.getItem('admin_key')) {
+            window.location.replace('admin-login.html');
+        }
+
+        // 1. FIREBASE SETUP
+        const firebaseConfig = {
+          apiKey: "AIzaSyDLTwLq8Le9vYAwRkRcqXPGxFnEqW1yE2E",
+          authDomain: "synergy-protocol.firebaseapp.com",
+          projectId: "synergy-protocol",
+          storageBucket: "synergy-protocol.firebasestorage.app",
+          messagingSenderId: "179647543031",
+          appId: "1:179647543031:web:388da8a36e1bbbb55d85f2"
+        };
+
+        // Initialize Firebase
+        if (!firebase.apps.length) {
+            firebase.initializeApp(firebaseConfig);
+        }
+        const db = firebase.firestore();
+
+        // Backend (Render) - all admin actions (fetch/verify/balance/
+        // leaders/p2p) go through here. ADMIN_KEY comes from sessionStorage
+        // (set by admin-login.html after the server verified the password).
+        const SYNERGY_SERVER_URL = "https://synergy-backend-1-eh93.onrender.com";
+        const ADMIN_KEY = sessionStorage.getItem('admin_key');
+
+        async function adminFetch(path, options = {}) {
+            const res = await fetch(SYNERGY_SERVER_URL + path, {
+                ...options,
+                headers: {
+                    'Content-Type': 'application/json',
+                    'x-admin-key': ADMIN_KEY,
+                    ...(options.headers || {})
+                }
+            });
+            return res.json();
+        }
+
+        function toggleSidebar() {
+            document.getElementById('mainSidebar').classList.toggle('show');
+            document.getElementById('sidebarOverlay').classList.toggle('active');
+        }
+
+        // 2. FETCH REAL USERS FROM DATABASE (via server, because the admin panel
+        //    does not log in through Firebase Auth and rules block direct "list")
+        async function fetchUsers() {
+            const body = document.getElementById('user-table-body');
+            body.innerHTML = `<tr><td colspan="4" class="text-center py-8 p-muted">Loading users...</td></tr>`;
+
+            try {
+                const result = await adminFetch('/api/admin/users');
+                if (!result.success) throw new Error(result.message || "Unknown error");
+
+                window.allUsers = result.users;
+                render(result.users);
+
+            } catch (error) {
+                console.error("Error:", error);
+                body.innerHTML = `<tr><td colspan="4" class="text-center py-8 t-err">Could not load users. Please try again.</td></tr>`;
+            }
+        }
+
+        function toggleRow(id) {
+            const el = document.getElementById(`details-${id.replace(/\s+/g, '-')}`);
+            const isActive = el.classList.contains('active');
+            document.querySelectorAll('.details-row').forEach(row => row.classList.remove('active'));
+            if (!isActive) el.classList.add('active');
+        }
+
+        function render(data) {
+            const body = document.getElementById('user-table-body');
+            body.innerHTML = data.map(u => `
+                <tr class="row-click" onclick="toggleRow('${u.id}')">
+                    <td class="pl-4"><div class="p-name">${u.id}</div></td>
+                    <td class="text-center c-vis"><span class="p-badge ${u.status === 'active' ? 'ok' : 'err'}" style="text-transform:capitalize">${u.status}</span></td>
+                    <td class="text-center c-vis"><span class="p-badge ${u.verified ? 'pu' : 'err'}">${u.verified ? 'Verified' : 'Unverified'}</span></td>
+                    <td class="pr-4 text-right" style="font-weight:500">${u.videoBalance.toLocaleString()} pts</td>
+                </tr>
+                <tr id="details-${u.id.replace(/\s+/g, '-')}" class="details-row">
+                    <td colspan="4" class="details-cell">
+                        <div class="flex flex-col gap-5">
+                            <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
+                                <div><div class="p-muted">Full name</div><div>${u.fullName}</div></div>
+                                <div><div class="p-muted">Phone</div><div>${u.phone}</div></div>
+                                <div><div class="p-muted">Email</div><div>${u.email}</div></div>
+                                <div><div class="p-muted">Location</div><div>${u.state}</div></div>
+                            </div>
+                            <div class="flex flex-col gap-3" style="border-top:.5px solid var(--line2); padding-top:16px;">
+                                <div class="flex items-center gap-3 flex-wrap">
+                                    <input type="number" id="input-${u.id.replace(/\s+/g, '-')}" placeholder="New balance (pts)" class="p-input" style="max-width:180px">
+                                    <button onclick="event.stopPropagation(); updateBalance('${u.id}')" class="p-btn sm">Update balance</button>
+                                </div>
+                                <div class="flex gap-2 flex-wrap">
+                                    <button onclick="event.stopPropagation();" class="p-btn sm warn">Suspend</button>
+                                    <button onclick="event.stopPropagation();" class="p-btn sm err">Ban node</button>
+                                    <button onclick="event.stopPropagation();" class="p-btn sm sec">Terminate</button>
+                                </div>
+                                <div class="flex gap-2 flex-wrap">
+                                    <button onclick="event.stopPropagation(); viewScreenshots('${u.id}')" class="p-btn sm sec">View screenshots</button>
+                                    <button onclick="event.stopPropagation(); approveAndCleanup('${u.id}')" class="p-btn sm">Approve &amp; delete</button>
+                                </div>
+                                <div id="gallery-${u.id.replace(/\s+/g, '-')}" class="hidden p-card flex gap-3 overflow-x-auto">
+                                    <p class="p-muted">Loading evidence...</p>
+                                </div>
+                            </div>
+                        </div>
+                    </td>
+                </tr>
+            `).join('');
+
+            document.getElementById('total-members').innerText = data.length;
+            document.getElementById('total-active').innerText = data.filter(u => u.status === 'active').length;
+            document.getElementById('total-inactive').innerText = data.filter(u => u.status === 'inactive').length;
+            document.getElementById('total-balance').innerText = `${data.reduce((s, u) => s + u.videoBalance, 0).toLocaleString()} pts`;
+            document.getElementById('total-payout').innerText = `${data.reduce((s, u) => s + (u.payout || 0), 0).toLocaleString()} pts`;
+        }
+
+        function searchNetwork() {
+            const q = document.getElementById('admin-search').value.toLowerCase();
+            const f = window.allUsers.filter(u => u.id.toLowerCase().includes(q) || u.fullName.toLowerCase().includes(q));
+            render(f);
+        }
+
+        // Initialize Database Scan
+        fetchUsers();
+
+        // Deep links from the sidebar of other admin pages
+        window.addEventListener('load', () => {
+            if (location.hash === '#p2p') openP2POverlay();
+            if (location.hash === '#leaders') openLeadersOverlay();
+        });
+
+        async function viewScreenshots(username) {
+            const safeId = username.replace(/\s+/g, '-');
+            const gallery = document.getElementById(`gallery-${safeId}`);
+            gallery.classList.toggle('hidden');
+
+            if (!gallery.classList.contains('hidden')) {
+                gallery.innerHTML = '<p class="p-muted">Loading screenshots...</p>';
+
+                try {
+                    const result = await adminFetch(`/api/admin/users/${encodeURIComponent(username)}/screenshots`);
+                    if (!result.success) throw new Error(result.message || "Unknown error");
+
+                    if (result.screenshots.length === 0) {
+                        gallery.innerHTML = '<p class="p-muted text-center py-2">No evidence found.</p>';
+                        return;
+                    }
+
+                    gallery.innerHTML = "";
+                    result.screenshots.forEach(s => {
+                        gallery.innerHTML += `
+                            <div class="flex flex-col items-center gap-1">
+                                <span class="p-muted">${s.platform}</span>
+                                <img src="${s.imageUrl}" class="shot" onclick="window.open('${s.imageUrl}')">
+                            </div>`;
+                    });
+                } catch (e) {
+                    gallery.innerHTML = `<p class="t-err">Error: ${e.message}</p>`;
+                }
+            }
+        }
+
+        async function approveAndCleanup(username) {
+            if (!confirm(`Confirm approval for ${username}?`)) return;
+
+            try {
+                const result = await adminFetch(`/api/admin/users/${encodeURIComponent(username)}/verify`, { method: 'POST' });
+                if (!result.success) throw new Error(result.message || "Unknown error");
+
+                alert("Success: User Approved! Dashboard will open for them now.");
+                fetchUsers();
+            } catch (e) {
+                alert("Error: " + e.message);
+            }
+        }
+
+        async function updateBalance(username) {
+            const safeId = username.replace(/\s+/g, '-');
+            const inputEl = document.getElementById(`input-${safeId}`);
+            const newBalance = parseInt(inputEl.value);
+
+            if (isNaN(newBalance) || newBalance < 0) {
+                alert("Please enter a valid number");
+                return;
+            }
+
+            if (!confirm(`Set ${username} balance to ${newBalance} pts?`)) return;
+
+            try {
+                const result = await adminFetch(`/api/admin/users/${encodeURIComponent(username)}/balance`, {
+                    method: 'POST',
+                    body: JSON.stringify({ newBalance })
+                });
+                if (!result.success) throw new Error(result.message || "Unknown error");
+
+                alert(`✓ Balance updated to ${newBalance} pts`);
+                inputEl.value = "";
+                fetchUsers(); // Refresh table
+            } catch(e) {
+                alert("Error: " + e.message);
+            }
+        }
+
+        // ============================================================
+        // LEADERS COMMAND OVERLAY
+        // ============================================================
+        let leadersData = [];
+        let leaderFilter = 'all';
+
+        function openLeadersOverlay() {
+            document.getElementById('leadersOverlay').classList.add('active');
+            document.getElementById('mainSidebar').classList.remove('show');
+            document.getElementById('sidebarOverlay').classList.remove('active');
+            fetchLeaders();
+        }
+
+        function closeLeadersOverlay() {
+            document.getElementById('leadersOverlay').classList.remove('active');
+        }
+
+        function setLeaderFilter(f) {
+            leaderFilter = f;
+            document.querySelectorAll('.leader-filter-btn').forEach(btn => {
+                btn.classList.toggle('active', btn.dataset.filter === f);
+            });
+            renderLeaders();
+        }
+
+        async function fetchLeaders() {
+            const body = document.getElementById('leaders-table-body');
+            body.innerHTML = `<tr><td colspan="3" class="text-center py-8 p-muted">Loading leaders...</td></tr>`;
+
+            try {
+                const result = await adminFetch('/api/admin/leaders');
+                if (!result.success) throw new Error(result.message || "Unknown error");
+
+                leadersData = result.leaders;
+                document.getElementById('leader-total').innerText = result.counts.total;
+                document.getElementById('leader-active-count').innerText = result.counts.active;
+                document.getElementById('leader-suspended-count').innerText = result.counts.suspended;
+                document.getElementById('leader-banned-count').innerText = result.counts.banned;
+
+                renderLeaders();
+            } catch (e) {
+                body.innerHTML = `<tr><td colspan="3" class="text-center py-8 t-err">Error: ${e.message}</td></tr>`;
+            }
+        }
+
+        function renderLeaders() {
+            const q = (document.getElementById('leader-search').value || '').toLowerCase();
+            const body = document.getElementById('leaders-table-body');
+
+            let filtered = leadersData;
+            if (leaderFilter !== 'all') {
+                filtered = filtered.filter(l => l.leaderStatus === leaderFilter);
+            }
+            if (q) {
+                filtered = filtered.filter(l =>
+                    l.id.toLowerCase().includes(q) || (l.fullName || '').toLowerCase().includes(q)
+                );
+            }
+
+            if (filtered.length === 0) {
+                body.innerHTML = `<tr><td colspan="3" class="text-center py-8 p-muted">No leaders found.</td></tr>`;
+                return;
+            }
+
+            body.innerHTML = filtered.map(l => {
+                let actions = '';
+                if (l.leaderStatus === 'active') {
+                    actions = `
+                        <button class="leader-action-btn suspend" onclick="suspendLeader('${l.id}')">Suspend</button>
+                        <button class="leader-action-btn ban" onclick="banLeader('${l.id}')">Ban</button>
+                        <button class="leader-action-btn remove" onclick="removeLeader('${l.id}')">Remove</button>`;
+                } else if (l.leaderStatus === 'suspended') {
+                    actions = `
+                        <button class="leader-action-btn reinstate" onclick="reinstateLeader('${l.id}')">Reinstate</button>
+                        <button class="leader-action-btn ban" onclick="banLeader('${l.id}')">Ban</button>
+                        <button class="leader-action-btn remove" onclick="removeLeader('${l.id}')">Remove</button>`;
+                } else if (l.leaderStatus === 'banned') {
+                    actions = `
+                        <button class="leader-action-btn reinstate" onclick="reinstateLeader('${l.id}')">Reinstate</button>
+                        <button class="leader-action-btn remove" onclick="removeLeader('${l.id}')">Remove</button>`;
+                }
+
+                return `
+                    <tr>
+                        <td class="pl-4">
+                            <div class="p-name">${l.id}</div>
+                            <div class="p-muted">${l.fullName}</div>
+                        </td>
+                        <td class="text-center c-vis">
+                            <span class="leader-badge ${l.leaderStatus}">${l.leaderStatus}</span>
+                        </td>
+                        <td class="pr-4">
+                            <div class="flex gap-2 justify-end flex-wrap">${actions}</div>
+                        </td>
+                    </tr>`;
+            }).join('');
+        }
+
+        async function addLeader() {
+            const input = document.getElementById('leader-add-input');
+            const username = input.value.trim();
+            if (!username) { alert("Please enter a username."); return; }
+
+            try {
+                const result = await adminFetch(`/api/admin/leaders/${encodeURIComponent(username)}/add`, { method: 'POST' });
+                if (!result.success) throw new Error(result.message || "Unknown error");
+                input.value = '';
+                fetchLeaders();
+            } catch (e) {
+                alert("Error: " + e.message);
+            }
+        }
+
+        async function bulkAddLeaders() {
+            const textarea = document.getElementById('leader-bulk-input');
+            const statusEl = document.getElementById('bulk-add-status');
+            const usernames = textarea.value.split('\n').map(u => u.trim()).filter(Boolean);
+
+            if (usernames.length === 0) {
+                alert("Please paste at least one username.");
+                return;
+            }
+
+            statusEl.textContent = `Adding ${usernames.length} leaders...`;
+
+            try {
+                const result = await adminFetch('/api/admin/leaders/bulk-add', {
+                    method: 'POST',
+                    body: JSON.stringify({ usernames })
+                });
+                if (!result.success) throw new Error(result.message || "Unknown error");
+
+                let msg = `✓ ${result.added.length} added successfully.`;
+                if (result.notFound.length > 0) {
+                    msg += ` ⚠ ${result.notFound.length} not found: ${result.notFound.join(', ')}`;
+                }
+                statusEl.textContent = msg;
+                textarea.value = '';
+                fetchLeaders();
+            } catch (e) {
+                statusEl.textContent = '';
+                alert("Error: " + e.message);
+            }
+        }
+
+        async function suspendLeader(username) {
+            if (!confirm(`Suspend ${username} from leadership?`)) return;
+            try {
+                const result = await adminFetch(`/api/admin/leaders/${encodeURIComponent(username)}/suspend`, { method: 'POST' });
+                if (!result.success) throw new Error(result.message || "Unknown error");
+                fetchLeaders();
+            } catch (e) {
+                alert("Error: " + e.message);
+            }
+        }
+
+        async function reinstateLeader(username) {
+            if (!confirm(`Reinstate ${username} as an active leader?`)) return;
+            try {
+                const result = await adminFetch(`/api/admin/leaders/${encodeURIComponent(username)}/reinstate`, { method: 'POST' });
+                if (!result.success) throw new Error(result.message || "Unknown error");
+                fetchLeaders();
+            } catch (e) {
+                alert("Error: " + e.message);
+            }
+        }
+
+        async function banLeader(username) {
+            if (!confirm(`Ban ${username} from leadership? This is stricter than a suspension.`)) return;
+            try {
+                const result = await adminFetch(`/api/admin/leaders/${encodeURIComponent(username)}/ban`, { method: 'POST' });
+                if (!result.success) throw new Error(result.message || "Unknown error");
+                fetchLeaders();
+            } catch (e) {
+                alert("Error: " + e.message);
+            }
+        }
+
+        async function removeLeader(username) {
+            if (!confirm(`Remove ${username} from the leaders list completely? They will become a regular member.`)) return;
+            try {
+                const result = await adminFetch(`/api/admin/leaders/${encodeURIComponent(username)}/remove`, { method: 'POST' });
+                if (!result.success) throw new Error(result.message || "Unknown error");
+                fetchLeaders();
+            } catch (e) {
+                alert("Error: " + e.message);
+            }
+        }
+
+        // ============================================================
+        // P2P ADMIN OVERLAY
+        // Backend routes used (all under /api/admin/p2p, x-admin-key header):
+        //   GET  /overview            GET  /traders            POST /traders
+        //   GET  /traders/:id         POST /traders/:id/update
+        //   POST /traders/:id/{suspend|reinstate|lock|unlock|remove}
+        //   POST /traders/:id/float   GET  /reports            POST /reports/:id/status
+        //   GET  /orders              GET  /orders/:id/dispute POST /orders/:id/resolve
+        //   GET  /rules               POST /rules
+        // ============================================================
+        const ICON_BACK = '<svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M19 12H5M12 19l-7-7 7-7"/></svg>';
+        const P2P_LOW_FLOAT = 5000;
+        const P2P = {
+            view: 'overview', params: {}, nav: 0,
+            traders: [], tradersFilter: 'all', tradersQuery: '',
+            reports: [], reportsFilter: 'pending',
+            orders: [], ordersFilter: 'all',
+            trader: null, dispute: null
+        };
+
+        const TRADER_STATUS = { active: ['ok', 'Active'], suspended: ['warn', 'Suspended'], locked: ['err', 'Locked'] };
+        const ORDER_STATUS = {
+            disputed: ['err', 'Disputed'], awaiting_payment: ['warn', 'Awaiting payment'],
+            awaiting_release: ['pu', 'Awaiting release'], completed: ['ok', 'Completed'], cancelled: ['gr', 'Cancelled']
+        };
+        const REPORT_STATUS = { pending: ['warn', 'Pending'], reviewing: ['pu', 'Reviewing'], resolved: ['ok', 'Resolved'] };
+        const METHOD_DEFS = [['bank_transfer', 'Bank transfer'], ['usdt', 'USDT'], ['mobile_money', 'Mobile money'], ['card', 'Card']];
+
+        // ---------- helpers ----------
+        function esc(s) {
+            return String(s == null ? '' : s).replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
+        }
+        function dq(s) { return `decodeURIComponent('${encodeURIComponent(String(s)).replace(/'/g, '%27')}')`; }
+        function num(n) { return Number(n || 0).toLocaleString('en-US'); }
+        function usd(n) { return '$' + Number(n || 0).toLocaleString('en-US', { minimumFractionDigits: 2, maximumFractionDigits: 2 }); }
+        function safeUrl(u) { return /^https?:\/\//i.test(String(u || '')) ? String(u) : ''; }
+        function toMs(ts) {
+            if (typeof ts === 'number') return ts;
+            if (typeof ts === 'string') return Date.parse(ts) || 0;
+            if (ts && (ts._seconds || ts.seconds)) return (ts._seconds || ts.seconds) * 1000;
+            return 0;
+        }
+        function ago(ts) {
+            const ms = toMs(ts); if (!ms) return '';
+            const s = Math.max(0, Math.floor((Date.now() - ms) / 1000));
+            if (s < 60) return 'just now';
+            const m = Math.floor(s / 60); if (m < 60) return m + ' min ago';
+            const h = Math.floor(m / 60); if (h < 24) return h + 'h ago';
+            const d = Math.floor(h / 24); return d === 1 ? 'Yesterday' : d + ' days ago';
+        }
+        function clock(ts) {
+            const ms = toMs(ts); if (!ms) return '';
+            return new Date(ms).toLocaleTimeString('en-US', { hour: 'numeric', minute: '2-digit' });
+        }
+        function badge(map, key) {
+            const m = map[key] || ['gr', key || 'Unknown'];
+            return `<span class="p-badge ${m[0]}">${esc(m[1])}</span>`;
+        }
+        async function p2pApi(path, options) {
+            const r = await adminFetch('/api/admin/p2p' + path, options);
+            if (!r || !r.success) throw new Error((r && r.message) || 'Request failed');
+            return r;
+        }
+        function p2pPost(path, body) { return p2pApi(path, { method: 'POST', body: JSON.stringify(body || {}) }); }
+
+        let p2pToastTimer;
+        function p2pToast(msg, isErr) {
+            const el = document.getElementById('p2pToast');
+            el.textContent = msg;
+            el.className = 'p-toast show' + (isErr ? ' err' : '');
+            clearTimeout(p2pToastTimer);
+            p2pToastTimer = setTimeout(() => { el.className = 'p-toast'; }, 2800);
+        }
+
+        // ---------- open / close / navigation ----------
+        function openP2POverlay() {
+            document.getElementById('p2pOverlay').classList.add('active');
+            document.getElementById('mainSidebar').classList.remove('show');
+            document.getElementById('sidebarOverlay').classList.remove('active');
+            p2pGo('overview');
+        }
+        function closeP2POverlay() {
+            document.getElementById('p2pOverlay').classList.remove('active');
+            p2pCloseSheet();
+        }
+        function p2pBack() {
+            const map = { overview: null, traders: 'overview', reports: 'overview', orders: 'overview', trader: 'traders', create: 'traders', dispute: 'orders', rules: 'overview' };
+            const target = map[P2P.view];
+            if (target) p2pGo(target); else closeP2POverlay();
+        }
+        function p2pSet(html) {
+            document.getElementById('p2pRoot').innerHTML = html;
+            document.getElementById('p2pOverlay').scrollTop = 0;
+        }
+        function p2pHeader(title, right) {
+            return `<div class="p-head"><div class="p-head-l"><button class="p-back" onclick="p2pBack()" aria-label="Back">${ICON_BACK}</button><h1 class="p-title">${esc(title)}</h1></div>${right || ''}</div>`;
+        }
+        function p2pTabs(active) {
+            const tabs = [['traders', 'Traders'], ['reports', 'Reports'], ['orders', 'Orders']];
+            return `<div class="p-seg">${tabs.map(t => `<div class="${t[0] === active ? 'on' : ''}" onclick="p2pGo('${t[0]}')">${t[1]}</div>`).join('')}</div>`;
+        }
+        const RULES_LINK = `<span class="p-link" onclick="p2pGo('rules')">Rules</span>`;
+
+        async function p2pGo(view, params) {
+            P2P.view = view; P2P.params = params || {};
+            const tok = ++P2P.nav;
+            const titles = { overview: 'P2P admin', traders: 'P2P admin', reports: 'P2P admin', orders: 'P2P admin', trader: 'Trader', create: 'Create trader', dispute: 'Dispute', rules: 'P2P rules' };
+            const title = titles[view] || 'P2P admin';
+            p2pSet(p2pHeader(title) + '<div class="p-muted" style="text-align:center;padding:40px 0">Loading...</div>');
+            try {
+                if (view === 'create') {
+                    P2P.trader = null;
+                    if (P2P.params.id) {
+                        const r = await p2pApi('/traders/' + encodeURIComponent(P2P.params.id));
+                        if (tok !== P2P.nav) return;
+                        P2P.trader = r.trader;
+                    }
+                    return p2pRenderCreate();
+                }
+                if (view === 'overview') { const r = await p2pApi('/overview'); if (tok !== P2P.nav) return; return p2pRenderOverview(r); }
+                if (view === 'traders') { const r = await p2pApi('/traders'); if (tok !== P2P.nav) return; P2P.traders = r.traders || []; return p2pRenderTraders(); }
+                if (view === 'reports') { const r = await p2pApi('/reports'); if (tok !== P2P.nav) return; P2P.reports = r.reports || []; return p2pRenderReports(); }
+                if (view === 'orders') { const r = await p2pApi('/orders'); if (tok !== P2P.nav) return; P2P.orders = r.orders || []; return p2pRenderOrders(); }
+                if (view === 'trader') { const r = await p2pApi('/traders/' + encodeURIComponent(P2P.params.id)); if (tok !== P2P.nav) return; P2P.trader = r.trader; return p2pRenderTrader(); }
+                if (view === 'dispute') { const r = await p2pApi('/orders/' + encodeURIComponent(P2P.params.id) + '/dispute'); if (tok !== P2P.nav) return; P2P.dispute = r.dispute; return p2pRenderDispute(); }
+                if (view === 'rules') { const r = await p2pApi('/rules'); if (tok !== P2P.nav) return; return p2pRenderRules(r.rules || {}); }
+            } catch (e) {
+                if (tok !== P2P.nav) return;
+                p2pSet(p2pHeader(title) + `<div class="p-card"><div class="t-err" style="font-weight:500">Could not load</div><div class="p-muted" style="margin:4px 0 12px">${esc(e.message)}</div><button class="p-btn sec sm" onclick="p2pGo(P2P.view, P2P.params)">Try again</button></div>`);
+            }
+        }
+
+        // ---------- bottom sheet ----------
+        function p2pOpenSheet(html) {
+            document.getElementById('p2pSheet').innerHTML = '<div class="sheet-handle"></div>' + html;
+            document.getElementById('p2pSheetBackdrop').classList.add('active');
+        }
+        function p2pCloseSheet() { document.getElementById('p2pSheetBackdrop').classList.remove('active'); }
+        function p2pPickChip(el) {
+            el.parentElement.querySelectorAll('.p-chip').forEach(c => c.classList.remove('on'));
+            el.classList.add('on');
+        }
+
+        // ---------- overview ----------
+        function p2pRenderOverview(r) {
+            const c = r.counts || {};
+            const stat = (label, val, cls) => `<div class="p-card"><div class="p-muted">${label}</div><div class="p-stat ${cls || ''}">${val}</div></div>`;
+            const att = r.attention || [];
+            const items = att.length ? att.map(a => {
+                const tone = a.kind === 'dispute' ? 'err' : 'warn';
+                const click = a.kind === 'dispute' ? `p2pGo('dispute',{id:${dq(a.ref)}})` : a.kind === 'float' ? `p2pGo('trader',{id:${dq(a.ref)}})` : `p2pGo('reports')`;
+                return `<div class="p-row click" onclick="${click}"><div class="gap10"><div class="tone-dot ${tone}">!</div><div style="min-width:0"><div class="p-name">${esc(a.title)}</div><div class="p-muted">${esc(a.sub)}</div></div></div><span class="p-muted">&rsaquo;</span></div>`;
+            }).join('') : '<div class="p-muted" style="padding:14px 0">Nothing needs attention right now.</div>';
+            p2pSet(
+                p2pHeader('P2P admin', RULES_LINK) +
+                `<div class="grid grid-cols-2 gap-3">
+                    ${stat('Active traders', num(c.activeTraders))}
+                    ${stat('Suspended', num(c.suspendedTraders), 't-warn')}
+                    ${stat('Open orders', num(c.openOrders))}
+                    ${stat('Open disputes', num(c.openDisputes), 't-err')}
+                    ${stat('Reports pending', num(c.pendingReports), 't-warn')}
+                    ${stat('24h volume', usd(c.volume24h), 't-acc')}
+                </div>
+                <div class="p-label" style="margin-top:20px">Needs attention</div>
+                <div>${items}</div>
+                <div class="flex gap-3" style="margin-top:14px">
+                    <button class="p-btn" style="flex:1" onclick="p2pGo('create')">Create trader</button>
+                    <button class="p-btn sec" style="flex:1" onclick="p2pGo('reports')">Review reports</button>
+                </div>`
+            );
+        }
+
+        // ---------- traders ----------
+        function p2pRenderTraders() {
+            p2pSet(
+                p2pHeader('P2P admin', RULES_LINK) + p2pTabs('traders') +
+                `<input class="p-input" id="p2pTraderSearch" placeholder="Search traders" value="${esc(P2P.tradersQuery)}" oninput="P2P.tradersQuery=this.value;p2pTradersList()">
+                <div id="p2pTradersChips" style="margin:12px 0 4px"></div>
+                <div id="p2pTradersList"></div>
+                <button class="p-btn block" style="margin-top:12px" onclick="p2pGo('create')">+ Create trader</button>`
+            );
+            p2pTradersChips(); p2pTradersList();
+        }
+        function p2pTradersChips() {
+            const T = P2P.traders;
+            const cnt = s => T.filter(t => t.status === s).length;
+            const defs = [['all', 'All ' + T.length], ['active', 'Active ' + cnt('active')], ['suspended', 'Suspended ' + cnt('suspended')], ['locked', 'Locked ' + cnt('locked')]];
+            document.getElementById('p2pTradersChips').innerHTML = `<div class="p-chips">${defs.map(d => `<button class="p-chip ${P2P.tradersFilter === d[0] ? 'on' : ''}" onclick="P2P.tradersFilter='${d[0]}';p2pTradersChips();p2pTradersList()">${d[1]}</button>`).join('')}</div>`;
+        }
+        function p2pTradersList() {
+            const q = (P2P.tradersQuery || '').toLowerCase();
+            let list = P2P.traders.filter(t => P2P.tradersFilter === 'all' || t.status === P2P.tradersFilter);
+            if (q) list = list.filter(t => String(t.id).toLowerCase().includes(q));
+            const el = document.getElementById('p2pTradersList');
+            if (!list.length) { el.innerHTML = '<div class="p-muted" style="padding:20px 0;text-align:center">No traders found.</div>'; return; }
+            el.innerHTML = list.map(t => {
+                const low = Number(t.float || 0) < P2P_LOW_FLOAT;
+                return `<div class="p-row click" onclick="p2pGo('trader',{id:${dq(t.id)}})">
+                    <div class="gap10"><div class="av">${esc(String(t.id || '?').charAt(0).toUpperCase())}</div>
+                    <div style="min-width:0"><div class="p-name">${esc(t.id)}</div>
+                    <div class="p-muted">${num(t.completion)}% · ${num(t.orders)} orders · ${num(t.float)} VNK${low ? ' · <span class="t-warn">low float</span>' : ''}</div></div></div>
+                    ${badge(TRADER_STATUS, t.status)}</div>`;
+            }).join('');
+        }
+
+        // ---------- trader detail ----------
+        function p2pRenderTrader() {
+            const t = P2P.trader;
+            const id = t.id;
+            const rows = [];
+            if (t.sells) rows.push(['Sell rate', `${esc(t.sellRate)} VNK per $1`]);
+            if (t.buys) rows.push(['Buy rate', `${esc(t.buyRate)} VNK per $1`]);
+            rows.push(['Limits', `${usd(t.minUsd).replace('.00', '')} – ${usd(t.maxUsd).replace('.00', '')}`]);
+            rows.push(['Methods', esc((t.methods || []).map(m => (METHOD_DEFS.find(d => d[0] === m) || [0, m])[1]).join(', ') || '—')]);
+            rows.push(['Reports', t.reportsPending ? `<span class="t-warn">${num(t.reportsPending)} pending</span>` : 'None']);
+            const log = (t.adminLog || []).slice(0, 3).map(l => `<div class="p-muted" style="color:#c9cdd4">${esc(l.text)}${l.at ? ' · ' + esc(ago(l.at)) : ''}</div>`).join('') || '<div class="p-muted">No admin actions yet.</div>';
+            let actions = '';
+            if (t.status === 'active') actions = `<button class="p-btn warn" style="flex:1" onclick="p2pActionSheet('suspend',${dq(id)})">Suspend</button><button class="p-btn err" style="flex:1" onclick="p2pActionSheet('lock',${dq(id)})">Lock account</button><button class="p-btn sec" style="flex:1" onclick="p2pActionSheet('remove',${dq(id)})">Remove</button>`;
+            else if (t.status === 'suspended') actions = `<button class="p-btn" style="flex:1" onclick="p2pActionSheet('reinstate',${dq(id)})">Reinstate</button><button class="p-btn err" style="flex:1" onclick="p2pActionSheet('lock',${dq(id)})">Lock account</button><button class="p-btn sec" style="flex:1" onclick="p2pActionSheet('remove',${dq(id)})">Remove</button>`;
+            else actions = `<button class="p-btn" style="flex:1" onclick="p2pActionSheet('unlock',${dq(id)})">Unlock account</button><button class="p-btn sec" style="flex:1" onclick="p2pActionSheet('remove',${dq(id)})">Remove</button>`;
+            p2pSet(
+                p2pHeader(id, badge(TRADER_STATUS, t.status)) +
+                `<div class="flex gap-2">
+                    <div class="p-card" style="flex:1;text-align:center;padding:10px 6px"><div style="font-weight:500">${num(t.orders)}</div><div class="p-muted">Orders</div></div>
+                    <div class="p-card" style="flex:1;text-align:center;padding:10px 6px"><div style="font-weight:500">${num(t.completion)}%</div><div class="p-muted">Completion</div></div>
+                    <div class="p-card" style="flex:1;text-align:center;padding:10px 6px"><div style="font-weight:500">${esc(t.avgRelease || '—')}</div><div class="p-muted">Avg release</div></div>
+                </div>
+                <div class="p-card" style="margin-top:10px">
+                    <div class="flex justify-between items-center"><span class="p-muted">VNK float</span><span class="p-link" onclick="p2pFloatSheet()">Adjust float</span></div>
+                    <div style="font-size:24px;font-weight:500;margin:2px 0 6px">${num(t.float)} <span class="p-muted">VNK</span></div>
+                    <div class="p-muted">${num(t.lockedFloat)} VNK locked in open orders</div>
+                </div>
+                <div class="flex justify-between items-center" style="margin-top:14px"><span class="p-muted">Trading details</span><span class="p-link" onclick="p2pGo('create',{id:${dq(id)}})">Edit</span></div>
+                <div>${rows.map(r => `<div class="kv"><span class="p-muted">${r[0]}</span><span>${r[1]}</span></div>`).join('')}</div>
+                <div class="p-label" style="margin-top:14px">Recent admin actions</div>
+                ${log}
+                <div class="flex gap-2" style="margin-top:16px">${actions}</div>`
+            );
+        }
+
+        // ---------- confirm sheets for trader actions ----------
+        const P2P_ACTIONS = {
+            suspend:   { title: 'Suspend trading', tone: 'solid-warn', btn: 'Suspend', note: 'warn', info: 'The trader is hidden from the Buy and Sell lists. Open orders continue until they end.', reasons: ['Reported by users', 'Low float', 'Suspicious activity', 'Other'], pass: false },
+            reinstate: { title: 'Reinstate trader', tone: '', btn: 'Reinstate', note: 'pu', info: 'The trader will appear in the Buy and Sell lists again.', reasons: null, pass: false },
+            lock:      { title: 'Lock account', tone: 'solid-err', btn: 'Lock account', note: 'err', info: 'This locks the whole Zynta account: login, wallet and all P2P activity. Open orders are frozen and their VNK stays locked until you resolve them.', reasons: ['Reported by users', 'Suspected fraud', 'Fake payment details', 'Other'], pass: true },
+            unlock:    { title: 'Unlock account', tone: '', btn: 'Unlock', note: 'pu', info: 'The user will be able to log in and use their wallet again.', reasons: null, pass: true },
+            remove:    { title: 'Remove trader', tone: 'solid-err', btn: 'Remove', note: 'err', info: 'This removes the user from the traders list. Their Zynta account stays active. Finish or resolve open orders first.', reasons: ['Inactive trader', 'Policy violation', 'Trader request', 'Other'], pass: false }
+        };
+        function p2pActionSheet(kind, id) {
+            const A = P2P_ACTIONS[kind];
+            const reasons = A.reasons ? `<div class="p-label">Reason</div><div class="p-chips">${A.reasons.map((r, i) => `<button class="p-chip ${i === 0 ? 'on' : ''}" onclick="p2pPickChip(this)">${r}</button>`).join('')}</div>` : '';
+            const note = `<div class="p-label">Note for the audit log</div><textarea class="p-input" id="pa-note" rows="2" placeholder="Optional"></textarea>`;
+            const pass = A.pass ? `<div class="p-label">Confirm with your admin password</div><input class="p-input" id="pa-pass" type="password" autocomplete="off" placeholder="Admin password">` : '';
+            p2pOpenSheet(
+                `<div class="flex justify-between items-center"><span style="font-weight:500;font-size:16px">${A.title}</span><button class="p-back" onclick="p2pCloseSheet()" aria-label="Close" style="color:var(--muted)">&#10005;</button></div>
+                <div class="note-box ${A.note}">${A.info}</div>
+                ${reasons}${note}${pass}
+                <div class="p-muted" style="margin-top:8px">This action is recorded with your admin name and the time.</div>
+                <div class="flex gap-3" style="margin-top:14px"><button class="p-btn sec" style="flex:1" onclick="p2pCloseSheet()">Cancel</button><button class="p-btn ${A.tone}" style="flex:1.4" id="pa-go" onclick="p2pRunAction('${kind}',${dq(id)})">${A.btn}</button></div>`
+            );
+        }
+        async function p2pRunAction(kind, id) {
+            const A = P2P_ACTIONS[kind];
+            const chip = document.querySelector('#p2pSheet .p-chip.on');
+            const reason = chip ? chip.textContent.trim() : '';
+            const note = (document.getElementById('pa-note') || {}).value || '';
+            const pass = (document.getElementById('pa-pass') || {}).value || '';
+            if (A.pass && !pass) return p2pToast('Enter your admin password', true);
+            const btn = document.getElementById('pa-go'); btn.disabled = true;
+            try {
+                await p2pPost('/traders/' + encodeURIComponent(id) + '/' + kind, { reason, note, adminPassword: pass });
+                p2pCloseSheet();
+                p2pToast('Done');
+                if (kind === 'remove') p2pGo('traders'); else p2pGo(P2P.view, P2P.params);
+            } catch (e) { btn.disabled = false; p2pToast(e.message, true); }
+        }
+
+        function p2pFloatSheet() {
+            const t = P2P.trader;
+            p2pOpenSheet(
+                `<div class="flex justify-between items-center"><span style="font-weight:500;font-size:16px">Adjust float</span><button class="p-back" onclick="p2pCloseSheet()" aria-label="Close" style="color:var(--muted)">&#10005;</button></div>
+                <div class="p-muted" style="margin-top:6px">Current float: ${num(t.float)} VNK</div>
+                <div class="p-chips" style="margin-top:12px"><button class="p-chip on" data-mode="add" onclick="p2pPickChip(this)">Add</button><button class="p-chip" data-mode="remove" onclick="p2pPickChip(this)">Remove</button><button class="p-chip" data-mode="set" onclick="p2pPickChip(this)">Set exact</button></div>
+                <div class="p-label">Amount (VNK)</div><input class="p-input" id="pf-amount" type="number" min="0" placeholder="0">
+                <div class="p-label">Note for the audit log</div><textarea class="p-input" id="pf-note" rows="2" placeholder="Optional"></textarea>
+                <div class="flex gap-3" style="margin-top:14px"><button class="p-btn sec" style="flex:1" onclick="p2pCloseSheet()">Cancel</button><button class="p-btn" style="flex:1.4" id="pf-go" onclick="p2pSaveFloat()">Save</button></div>`
+            );
+        }
+        async function p2pSaveFloat() {
+            const mode = document.querySelector('#p2pSheet .p-chip.on').dataset.mode;
+            const amount = parseFloat(document.getElementById('pf-amount').value);
+            const note = document.getElementById('pf-note').value;
+            if (isNaN(amount) || amount < 0) return p2pToast('Enter a valid amount', true);
+            const btn = document.getElementById('pf-go'); btn.disabled = true;
+            try {
+                await p2pPost('/traders/' + encodeURIComponent(P2P.trader.id) + '/float', { mode, amount, note });
+                p2pCloseSheet(); p2pToast('Float updated'); p2pGo('trader', { id: P2P.trader.id });
+            } catch (e) { btn.disabled = false; p2pToast(e.message, true); }
+        }
+
+        // ---------- create / edit trader ----------
+        function p2pRenderCreate() {
+            const t = P2P.trader; const editing = !!t; const t0 = t || {};
+            const sw = (id, on) => `<div class="p-sw ${on ? '' : 'off'}" id="${id}" onclick="this.classList.toggle('off')"></div>`;
+            const sells = editing ? !!t.sells : true, buys = editing ? !!t.buys : true;
+            const methods = new Set(editing ? (t.methods || []) : ['bank_transfer']);
+            p2pSet(
+                p2pHeader(editing ? 'Edit trader' : 'Create trader') +
+                `<span class="p-label" style="margin-top:0">User</span>
+                <input class="p-input" id="pc-user" placeholder="Username (exact)" value="${esc(t0.id || '')}" ${editing ? 'readonly' : ''} oninput="p2pCheckUser()">
+                <div id="pc-user-status" style="margin-top:6px;font-size:12px"></div>
+                <div class="p-card flex justify-between items-center" style="margin-top:14px"><div><div class="p-name">Sells VNK to users</div><div class="p-muted">Shows on the Buy tab</div></div>${sw('pc-sells', sells)}</div>
+                <div class="p-card flex justify-between items-center" style="margin-top:10px"><div><div class="p-name">Buys VNK from users</div><div class="p-muted">Shows on the Sell tab</div></div>${sw('pc-buys', buys)}</div>
+                <div class="grid grid-cols-2 gap-3">
+                    <div><span class="p-label">Sell rate (VNK per $1)</span><input class="p-input" id="pc-sellRate" type="number" step="0.01" value="${esc(t0.sellRate || '')}" placeholder="100.4"></div>
+                    <div><span class="p-label">Buy rate (VNK per $1)</span><input class="p-input" id="pc-buyRate" type="number" step="0.01" value="${esc(t0.buyRate || '')}" placeholder="98.8"></div>
+                    <div><span class="p-label">Min order ($)</span><input class="p-input" id="pc-min" type="number" min="0" value="${esc(t0.minUsd || 5)}"></div>
+                    <div><span class="p-label">Max order ($)</span><input class="p-input" id="pc-max" type="number" min="0" value="${esc(t0.maxUsd || 500)}"></div>
+                </div>
+                <span class="p-label">Payment methods</span>
+                <div class="p-chips" id="pc-methods">${METHOD_DEFS.map(m => `<button class="p-chip ${methods.has(m[0]) ? 'on' : ''}" data-m="${m[0]}" onclick="this.classList.toggle('on')">${m[1]}</button>`).join('')}</div>
+                ${editing ? '' : `<span class="p-label">Opening VNK float</span><input class="p-input" id="pc-float" type="number" min="0" value="0">`}
+                <span class="p-label">Trader terms</span>
+                <textarea class="p-input" id="pc-terms" rows="3" placeholder="Pay from an account in your own name. Use the order number as the reference.">${esc(t0.terms || '')}</textarea>
+                <button class="p-btn block" style="margin-top:16px" id="pc-go" onclick="p2pSubmitTrader()">${editing ? 'Save changes' : 'Create trader'}</button>`
+            );
+            if (!editing) p2pCheckUser();
+        }
+        function p2pCheckUser() {
+            const v = document.getElementById('pc-user').value.trim().toLowerCase();
+            const out = document.getElementById('pc-user-status');
+            if (!v) { out.innerHTML = ''; return; }
+            const list = window.allUsers || [];
+            const u = list.find(x => String(x.id).toLowerCase() === v);
+            if (!list.length) out.innerHTML = '<span class="p-muted">The server will verify this username.</span>';
+            else if (!u) out.innerHTML = '<span class="t-err">User not found</span>';
+            else out.innerHTML = u.verified ? '<span class="t-ok">Verified account</span>' : '<span class="t-warn">This account is not verified yet</span>';
+        }
+        async function p2pSubmitTrader() {
+            const editing = !!P2P.trader;
+            let username = document.getElementById('pc-user').value.trim();
+            const match = (window.allUsers || []).find(x => String(x.id).toLowerCase() === username.toLowerCase());
+            if (match) username = match.id;
+            const sells = !document.getElementById('pc-sells').classList.contains('off');
+            const buys = !document.getElementById('pc-buys').classList.contains('off');
+            const sellRate = parseFloat(document.getElementById('pc-sellRate').value);
+            const buyRate = parseFloat(document.getElementById('pc-buyRate').value);
+            const minUsd = parseFloat(document.getElementById('pc-min').value);
+            const maxUsd = parseFloat(document.getElementById('pc-max').value);
+            const methods = Array.from(document.querySelectorAll('#pc-methods .p-chip.on')).map(c => c.dataset.m);
+            const terms = document.getElementById('pc-terms').value.trim();
+            const floatEl = document.getElementById('pc-float');
+            const openingFloat = floatEl ? parseFloat(floatEl.value) || 0 : undefined;
+            if (!username) return p2pToast('Enter a username', true);
+            if (!sells && !buys) return p2pToast('Turn on Sells or Buys', true);
+            if (sells && !(sellRate > 0)) return p2pToast('Enter a sell rate', true);
+            if (buys && !(buyRate > 0)) return p2pToast('Enter a buy rate', true);
+            if (!(minUsd >= 0) || !(maxUsd > minUsd)) return p2pToast('Check the order limits', true);
+            if (!methods.length) return p2pToast('Pick at least one payment method', true);
+            const body = { username, sells, buys, sellRate: sells ? sellRate : null, buyRate: buys ? buyRate : null, minUsd, maxUsd, methods, terms };
+            if (!editing) body.openingFloat = openingFloat;
+            const btn = document.getElementById('pc-go'); btn.disabled = true;
+            try {
+                if (editing) { await p2pPost('/traders/' + encodeURIComponent(P2P.trader.id) + '/update', body); p2pToast('Changes saved'); p2pGo('trader', { id: P2P.trader.id }); }
+                else { await p2pPost('/traders', body); p2pToast('Trader created'); p2pGo('traders'); }
+            } catch (e) { btn.disabled = false; p2pToast(e.message, true); }
+        }
+
+        // ---------- reports ----------
+        function p2pRenderReports() {
+            p2pSet(
+                p2pHeader('P2P admin', RULES_LINK) + p2pTabs('reports') +
+                `<div id="p2pReportsChips" style="margin-bottom:12px"></div><div id="p2pReportsList"></div>`
+            );
+            p2pReportsChips(); p2pReportsList();
+        }
+        function p2pReportsChips() {
+            const R = P2P.reports;
+            const cnt = s => R.filter(r => r.status === s).length;
+            const defs = [['pending', 'Pending ' + cnt('pending')], ['reviewing', 'Reviewing ' + cnt('reviewing')], ['resolved', 'Resolved']];
+            document.getElementById('p2pReportsChips').innerHTML = `<div class="p-chips">${defs.map(d => `<button class="p-chip ${P2P.reportsFilter === d[0] ? 'on' : ''}" onclick="P2P.reportsFilter='${d[0]}';p2pReportsChips();p2pReportsList()">${d[1]}</button>`).join('')}</div>`;
+        }
+        function p2pReportsList() {
+            const list = P2P.reports.filter(r => r.status === P2P.reportsFilter);
+            const el = document.getElementById('p2pReportsList');
+            if (!list.length) { el.innerHTML = '<div class="p-muted" style="padding:20px 0;text-align:center">No reports here.</div>'; return; }
+            el.innerHTML = list.map(r => {
+                const many = Number(r.traderReportCount || 0) >= 3;
+                return `<div class="p-card" style="margin-bottom:10px;${many ? 'border-color:var(--err)' : ''}">
+                    <div class="flex justify-between items-center gap-2"><span class="p-name">${esc(r.trader)}</span>${many ? `<span class="p-badge err">${num(r.traderReportCount)} reports</span>` : badge(REPORT_STATUS, r.status)}</div>
+                    <div class="p-muted" style="margin-top:4px">${esc(r.reason)}${r.orderId ? ' · Order ' + esc(r.orderId) : ''}</div>
+                    <div class="flex justify-between items-center" style="margin-top:8px"><span class="p-muted">Reported by ${esc(r.reporter)} · ${esc(ago(r.at))}</span><span class="p-link" onclick="p2pReportSheet(${dq(r.id)})">Review</span></div>
+                </div>`;
+            }).join('');
+        }
+        function p2pReportSheet(id) {
+            const r = P2P.reports.find(x => String(x.id) === String(id)); if (!r) return;
+            const buttons = [];
+            if (r.status === 'pending') buttons.push(`<button class="p-btn sec" style="flex:1" onclick="p2pReportStatus(${dq(r.id)},'reviewing')">Mark reviewing</button>`);
+            if (r.status !== 'resolved') buttons.push(`<button class="p-btn" style="flex:1" onclick="p2pReportStatus(${dq(r.id)},'resolved')">Mark resolved</button>`);
+            p2pOpenSheet(
+                `<div class="flex justify-between items-center"><span style="font-weight:500;font-size:16px">Report</span><button class="p-back" onclick="p2pCloseSheet()" aria-label="Close" style="color:var(--muted)">&#10005;</button></div>
+                <div style="margin-top:10px">
+                    <div class="kv"><span class="p-muted">Trader</span><span>${esc(r.trader)}</span></div>
+                    <div class="kv"><span class="p-muted">Reported by</span><span>${esc(r.reporter)}</span></div>
+                    <div class="kv"><span class="p-muted">Reason</span><span>${esc(r.reason)}</span></div>
+                    ${r.orderId ? `<div class="kv"><span class="p-muted">Order</span><span>${esc(r.orderId)}</span></div>` : ''}
+                    <div class="kv"><span class="p-muted">When</span><span>${esc(ago(r.at))}</span></div>
+                </div>
+                ${r.message ? `<div class="p-card" style="margin-top:10px;color:#c9cdd4">${esc(r.message)}</div>` : ''}
+                <div class="flex gap-3" style="margin-top:14px">${buttons.join('')}</div>
+                <div class="flex gap-3" style="margin-top:10px"><button class="p-btn sec" style="flex:1" onclick="p2pCloseSheet();p2pGo('trader',{id:${dq(r.trader)}})">Open trader</button>${r.orderId ? `<button class="p-btn sec" style="flex:1" onclick="p2pCloseSheet();p2pGo('dispute',{id:${dq(r.orderId)}})">Open dispute</button>` : ''}</div>`
+            );
+        }
+        async function p2pReportStatus(id, status) {
+            try {
+                await p2pPost('/reports/' + encodeURIComponent(id) + '/status', { status });
+                p2pCloseSheet(); p2pToast('Report updated'); p2pGo('reports');
+            } catch (e) { p2pToast(e.message, true); }
+        }
+
+        // ---------- orders ----------
+        function p2pRenderOrders() {
+            p2pSet(
+                p2pHeader('P2P admin', RULES_LINK) + p2pTabs('orders') +
+                `<div id="p2pOrdersChips" style="margin-bottom:12px"></div><div id="p2pOrdersList"></div>`
+            );
+            p2pOrdersChips(); p2pOrdersList();
+        }
+        function p2pOrderGroup(o) {
+            if (o.status === 'disputed') return 'disputed';
+            if (o.status === 'awaiting_payment' || o.status === 'awaiting_release') return 'active';
+            return o.status;
+        }
+        function p2pOrdersChips() {
+            const O = P2P.orders;
+            const cnt = g => O.filter(o => p2pOrderGroup(o) === g).length;
+            const defs = [['all', 'All'], ['active', 'Active ' + cnt('active')], ['disputed', 'Disputed ' + cnt('disputed')], ['completed', 'Completed'], ['cancelled', 'Cancelled']];
+            document.getElementById('p2pOrdersChips').innerHTML = `<div class="p-chips">${defs.map(d => `<button class="p-chip ${P2P.ordersFilter === d[0] ? 'on' : ''}" onclick="P2P.ordersFilter='${d[0]}';p2pOrdersChips();p2pOrdersList()">${d[1]}</button>`).join('')}</div>`;
+        }
+        function p2pOrdersList() {
+            const list = P2P.orders.filter(o => P2P.ordersFilter === 'all' || p2pOrderGroup(o) === P2P.ordersFilter);
+            const el = document.getElementById('p2pOrdersList');
+            if (!list.length) { el.innerHTML = '<div class="p-muted" style="padding:20px 0;text-align:center">No orders found.</div>'; return; }
+            el.innerHTML = list.map(o => {
+                const sell = o.side === 'sell';
+                const amt = sell ? `${num(o.vnk)} VNK · ${usd(o.usd)}` : `${usd(o.usd)} · ${num(o.vnk)} VNK`;
+                const dis = o.status === 'disputed';
+                return `<div class="p-card" style="margin-bottom:10px;${dis ? 'border-color:var(--err);cursor:pointer' : ''}" ${dis ? `onclick="p2pGo('dispute',{id:${dq(o.id)}})"` : ''}>
+                    <div class="flex justify-between items-center gap-2"><span><span class="${sell ? 't-sell' : 't-acc'}" style="font-weight:500">${sell ? 'Sell' : 'Buy'}</span> · ${esc(o.user)} ↔ ${esc(o.trader)}</span>${badge(ORDER_STATUS, o.status)}</div>
+                    <div class="flex justify-between items-center" style="margin-top:6px"><span class="p-muted">${amt}</span><span class="p-muted">${esc(o.id)}</span></div>
+                </div>`;
+            }).join('');
+        }
+
+        // ---------- dispute review ----------
+        function p2pRenderDispute() {
+            const d = P2P.dispute;
+            const thumbs = arr => (arr || []).map(safeUrl).filter(Boolean).map(u => `<a href="${esc(u)}" target="_blank" rel="noopener"><img class="thumb" src="${esc(u)}" alt="Evidence"></a>`).join('') || '<span class="p-muted">None yet</span>';
+            const tl = (d.timeline || []).map(s => `<div class="tl"><i class="${s.tone === 'err' ? 'err' : ''}"></i><div>${esc(s.label)} <span class="p-muted">${esc(clock(s.at))}</span></div></div>`).join('');
+            const chat = (d.chat || []).slice(-3).map(m => `<div class="p-muted">${esc(m.from)}: ${esc(m.text)}</div>`).join('') || '<div class="p-muted">No messages.</div>';
+            p2pSet(
+                p2pHeader(d.orderId, '<span class="p-badge err">Dispute open</span>') +
+                `<div class="p-card">
+                    <div class="kv"><span class="p-muted">Buyer</span><span>${esc(d.buyer)}</span></div>
+                    <div class="kv"><span class="p-muted">Seller</span><span>${esc(d.seller)}</span></div>
+                    <div class="kv"><span class="p-muted">Trader</span><span>${esc(d.trader)}</span></div>
+                    <div class="kv"><span class="p-muted">Order</span><span>${usd(d.usd)} · ${num(d.vnk)} VNK</span></div>
+                </div>
+                <div class="p-label">Timeline</div>${tl}
+                <div class="grid grid-cols-2 gap-3" style="margin-top:12px">
+                    <div class="p-card"><div class="p-muted" style="margin-bottom:8px">Buyer evidence</div><div class="flex gap-2 flex-wrap">${thumbs(d.buyerEvidence)}</div></div>
+                    <div class="p-card"><div class="p-muted" style="margin-bottom:8px">Seller evidence</div><div class="flex gap-2 flex-wrap">${thumbs(d.sellerEvidence)}</div></div>
+                </div>
+                <div class="p-card" style="margin-top:10px"><div class="p-name" style="margin-bottom:4px">Order chat</div>${chat}</div>
+                <button class="p-btn block" style="margin-top:14px" onclick="p2pResolveSheet('release_to_buyer')">Release VNK to buyer</button>
+                <div class="flex gap-3" style="margin-top:10px">
+                    <button class="p-btn sec" style="flex:1" onclick="p2pResolveSheet('return_to_seller')">Return to seller</button>
+                    <button class="p-btn err" style="flex:1" onclick="p2pActionSheet('lock',${dq(d.trader)})">Lock trader</button>
+                </div>
+                <div class="p-muted" style="text-align:center;margin-top:10px">Your decision is final and recorded in the audit log.</div>`
+            );
+        }
+        function p2pResolveSheet(decision) {
+            const d = P2P.dispute;
+            const toBuyer = decision === 'release_to_buyer';
+            p2pOpenSheet(
+                `<div class="flex justify-between items-center"><span style="font-weight:500;font-size:16px">${toBuyer ? 'Release VNK to buyer' : 'Return VNK to seller'}</span><button class="p-back" onclick="p2pCloseSheet()" aria-label="Close" style="color:var(--muted)">&#10005;</button></div>
+                <div class="note-box warn">${num(d.vnk)} VNK will go to ${esc(toBuyer ? d.buyer : d.seller)} and the dispute will be closed. This cannot be undone.</div>
+                <div class="p-label">Note for the audit log</div><textarea class="p-input" id="pd-note" rows="2" placeholder="Optional"></textarea>
+                <div class="flex gap-3" style="margin-top:14px"><button class="p-btn sec" style="flex:1" onclick="p2pCloseSheet()">Cancel</button><button class="p-btn" style="flex:1.4" id="pd-go" onclick="p2pResolve('${decision}')">Confirm</button></div>`
+            );
+        }
+        async function p2pResolve(decision) {
+            const btn = document.getElementById('pd-go'); btn.disabled = true;
+            try {
+                await p2pPost('/orders/' + encodeURIComponent(P2P.dispute.orderId) + '/resolve', { decision, note: document.getElementById('pd-note').value });
+                p2pCloseSheet(); p2pToast('Dispute resolved'); p2pGo('orders');
+            } catch (e) { btn.disabled = false; p2pToast(e.message, true); }
+        }
+
+        // ---------- rules ----------
+        function p2pRenderRules(r) {
+            const v = (k, d) => (r[k] == null ? d : r[k]);
+            const numRow = (id, label, hint, val, unit) => `<div class="p-row"><div><div class="p-name">${label}</div>${hint ? `<div class="p-muted">${hint}</div>` : ''}</div><div class="flex items-center gap-2"><input class="p-num" id="pr-${id}" type="number" min="0" step="any" value="${esc(val)}"><span class="p-muted">${unit}</span></div></div>`;
+            const swRow = (id, label, hint, on) => `<div class="p-row"><div><div class="p-name">${label}</div><div class="p-muted">${hint}</div></div><div class="p-sw ${on ? '' : 'off'}" id="pr-${id}" onclick="this.classList.toggle('off')"></div></div>`;
+            p2pSet(
+                p2pHeader('P2P rules') +
+                `<div class="p-label" style="margin-top:0">Timers</div>
+                ${numRow('payWindowMin', 'Payment window', 'Time the buyer has to pay', v('payWindowMin', 15), 'min')}
+                ${numRow('releaseWindowMin', 'Release window', 'Time the seller has to release', v('releaseWindowMin', 15), 'min')}
+                ${numRow('appealAfterMin', 'Appeal opens after', 'Once the buyer marks paid', v('appealAfterMin', 10), 'min')}
+                <div class="p-label" style="margin-top:16px">Limits and fees</div>
+                ${numRow('cancelLimitPerDay', 'Cancel limit', 'Blocks new orders after the limit', v('cancelLimitPerDay', 3), 'per day')}
+                ${numRow('cancelBlockHours', 'Block length', 'How long new orders stay blocked', v('cancelBlockHours', 24), 'hours')}
+                ${numRow('feePercent', 'Platform fee on P2P', '', v('feePercent', 0), '%')}
+                ${numRow('defaultMinUsd', 'Default minimum order', '', v('defaultMinUsd', 5), '$')}
+                ${numRow('defaultMaxUsd', 'Default maximum order', '', v('defaultMaxUsd', 500), '$')}
+                <div class="p-label" style="margin-top:16px">Safety</div>
+                ${swRow('requirePin', 'Require PIN', 'For selling and releasing VNK', v('requirePin', true))}
+                ${swRow('autoSuspend', 'Auto-suspend traders', 'After ' + esc(v('autoSuspendAfter', 3)) + ' pending reports', v('autoSuspend', true))}
+                ${swRow('showSellTab', 'Show Sell tab to users', 'Turn off to run Buy only', v('showSellTab', true))}
+                <button class="p-btn block" style="margin-top:16px" id="pr-go" onclick="p2pSaveRules()">Save rules</button>`
+            );
+        }
+        async function p2pSaveRules() {
+            const n = id => parseFloat(document.getElementById('pr-' + id).value);
+            const s = id => !document.getElementById('pr-' + id).classList.contains('off');
+            const body = {
+                payWindowMin: n('payWindowMin'), releaseWindowMin: n('releaseWindowMin'), appealAfterMin: n('appealAfterMin'),
+                cancelLimitPerDay: n('cancelLimitPerDay'), cancelBlockHours: n('cancelBlockHours'), feePercent: n('feePercent'),
+                defaultMinUsd: n('defaultMinUsd'), defaultMaxUsd: n('defaultMaxUsd'),
+                requirePin: s('requirePin'), autoSuspend: s('autoSuspend'), showSellTab: s('showSellTab')
+            };
+            for (const k of Object.keys(body)) { if (typeof body[k] === 'number' && (isNaN(body[k]) || body[k] < 0)) return p2pToast('Check the numbers you entered', true); }
+            if (!(body.defaultMaxUsd > body.defaultMinUsd)) return p2pToast('Maximum order must be higher than the minimum', true);
+            const btn = document.getElementById('pr-go'); btn.disabled = true;
+            try { await p2pPost('/rules', body); p2pToast('Rules saved'); btn.disabled = false; }
+            catch (e) { btn.disabled = false; p2pToast(e.message, true); }
+        }
+
+    </script>
+</body>
+</html>
